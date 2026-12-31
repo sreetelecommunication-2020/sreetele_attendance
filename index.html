@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SreeTele Communications — Attendance</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
+  <meta name="theme-color" content="#4338ca" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-950 via-indigo-900 to-slate-900 text-slate-800 antialiased">
+
+  <!-- LOGIN VIEW -->
+  <section id="login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white/95 backdrop-blur rounded-2xl shadow-2xl border border-indigo-200 overflow-hidden">
+      <div class="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 p-5 text-white flex items-center gap-3">
+        <img src="./logo.png" alt="SreeTele Logo" class="w-12 h-12 rounded-xl object-cover bg-white p-0.5 shadow" />
+        <div>
+          <h1 class="text-lg font-bold tracking-tight">SreeTele Communications</h1>
+          <p class="text-xs text-indigo-100">శ్రీ టెల్లి • Attendance Portal</p>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">User ID / Mobile</label>
+            <input id="login-id" type="text" required placeholder="8886983690 / vasu / vijay"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+            <input id="login-pass" type="password" required placeholder="Enter password"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <p id="login-error" class="text-sm text-rose-600 font-medium hidden">Invalid credentials. Please try again.</p>
+          <button type="submit"
+            class="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-semibold rounded-xl shadow-md transition">
+            Sign In
+          </button>
+        </form>
+
+        <div class="text-xs text-indigo-950 bg-indigo-50 border border-indigo-100 rounded-xl p-3 space-y-1">
+          <p><strong>Admin:</strong> 8886983690 / 8886983690</p>
+          <p><strong>Staff:</strong> vasu / vasu123, vijay / vijay123</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN VIEW -->
+  <section id="main-view" class="hidden min-h-screen flex flex-col bg-slate-100">
+    <header class="bg-gradient-to-r from-indigo-700 via-violet-700 to-purple-700 text-white shadow-lg sticky top-0 z-10">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="./logo.png" alt="SreeTele Logo" class="w-10 h-10 rounded-xl object-cover bg-white p-0.5 shadow" />
+          <div>
+            <p class="font-bold leading-tight">SreeTele Communications — Attendance</p>
+            <p class="text-xs text-indigo-100">శ్రీ టెల్లి • <span id="live-date-label">Dec 31, 2026</span></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span id="current-user-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-white/15 border border-white/25"></span>
+          <button onclick="logout()" class="text-sm px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-medium shadow-sm">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-5 rounded-2xl shadow-md">
+          <p class="text-xs uppercase tracking-wider text-emerald-100">Present Days</p>
+          <p id="card-present-count" class="text-3xl font-extrabold mt-1">0</p>
+        </div>
+        <div class="bg-gradient-to-br from-rose-500 to-pink-600 text-white p-5 rounded-2xl shadow-md">
+          <p class="text-xs uppercase tracking-wider text-rose-100">Absent Days</p>
+          <p id="card-absent-count" class="text-3xl font-extrabold mt-1">0</p>
+        </div>
+        <div class="bg-gradient-to-br from-indigo-500 to-violet-600 text-white p-5 rounded-2xl shadow-md">
+          <p class="text-xs uppercase tracking-wider text-indigo-100">Extra Hours</p>
+          <p id="card-extra-count" class="text-3xl font-extrabold mt-1">0h</p>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="bg-white p-4 rounded-2xl border border-indigo-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="markAttendance('present')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">
+            Check-In (Present)
+          </button>
+          <button onclick="markAttendance('absent')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm">
+            Mark Absent
+          </button>
+          <button onclick="checkGeofence()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-semibold">
+            Verify GPS (100m)
+          </button>
+        </div>
+        <p id="gps-status" class="text-xs font-medium text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-lg">
+          Zone: Ponnur / Prathipadu (100m radius)
+        </p>
+      </div>
+
+      <!-- Admin Backdate Editor -->
+      <div id="admin-panel" class="hidden bg-amber-50 p-4 rounded-2xl border border-amber-300 shadow-sm space-y-3">
+        <h2 class="font-bold text-amber-900 text-sm">Admin Backdate Editor (Manikumar)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <select id="admin-user" onchange="renderDashboard()" class="px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm">
+            <option value="vasu">Vasu (vasu)</option>
+            <option value="vijay">Vijay (vijay)</option>
+            <option value="8886983690">Manikumar (Admin)</option>
+          </select>
+          <input id="admin-date" type="date" class="px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm" />
+          <select id="admin-status" class="px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm">
+            <option value="present">Present</option>
+            <option value="absent">Absent</option>
+            <option value="extra">Present + Extra (2h)</option>
+          </select>
+          <button onclick="saveAdminOverride()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm">
+            Save Record
+          </button>
+        </div>
+      </div>
+
+      <!-- Calendar -->
+      <div class="bg-white p-5 rounded-2xl border border-indigo-100 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 id="calendar-title" class="font-bold text-indigo-950 text-base">December 2026</h2>
+          <div class="flex gap-2">
+            <button onclick="changeMonth(-1)" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-medium">Prev</button>
+            <button onclick="changeMonth(1)" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-medium">Next</button>
+          </div>
+        </div>
+        <div id="calendar-grid" class="grid grid-cols-7 gap-2 text-center text-sm"></div>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    const ACCOUNTS = {
+      '8886983690': { pass: '8886983690', name: 'Manikumar', role: 'admin' },
+      'vasu': { pass: 'vasu123', name: 'Vasu', role: 'user' },
+      'vijay': { pass: 'vijay123', name: 'Vijay', role: 'user' }
+    };
+
+    const GEOFENCE_ZONES = [
+      { name: 'Ponnur', lat: 16.0685, lng: 80.5625, radiusMeters: 100 },
+      { name: 'Prathipadu', lat: 16.1768, lng: 80.4272, radiusMeters: 100 }
+    ];
+
+    const STORAGE_KEY = 'sreetele_attendance_v1';
+
+    const state = {
+      currentAccount: null,
+      currentUser: null,
+      isAdmin: false,
+      viewYear: 2026,
+      viewMonth: 11,
+      records: loadRecords()
+    };
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+    }
+
+    function formatTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function initDateLabels() {
+      const now = new Date();
+      const label = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+      document.getElementById('live-date-label').textContent = label;
+      document.getElementById('admin-date').value = formatTodayISO();
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('login-id').value.trim().toLowerCase();
+      const pass = document.getElementById('login-pass').value.trim();
+      const acc = ACCOUNTS[id];
+
+      if (!acc || acc.pass !== pass) {
+        document.getElementById('login-error').classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('login-error').classList.add('hidden');
+      state.currentAccount = id;
+      state.currentUser = acc.name;
+      state.isAdmin = acc.role === 'admin';
+
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('main-view').classList.remove('hidden');
+      document.getElementById('admin-panel').classList.toggle('hidden', !state.isAdmin);
+      document.getElementById('current-user-badge').textContent = `${acc.name} (${acc.role.toUpperCase()})`;
+
+      initDateLabels();
+      renderDashboard();
+    });
+
+    function logout() {
+      state.currentAccount = null;
+      state.currentUser = null;
+      state.isAdmin = false;
+      document.getElementById('main-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      document.getElementById('login-form').reset();
+    }
+
+    function markAttendance(status) {
+      if (!state.currentAccount) return;
+      const dateKey = formatTodayISO();
+      const userMap = state.records[state.currentAccount] || {};
+      userMap[dateKey] = { status, extraMins: 0 };
+      state.records[state.currentAccount] = userMap;
+      saveRecords();
+      renderDashboard();
+    }
+
+    function saveAdminOverride() {
+      if (!state.isAdmin) return;
+      const userId = document.getElementById('admin-user').value;
+      const dateKey = document.getElementById('admin-date').value;
+      const choice = document.getElementById('admin-status').value;
+      if (!dateKey) return;
+
+      const userMap = state.records[userId] || {};
+      if (choice === 'extra') {
+        userMap[dateKey] = { status: 'present', extraMins: 120 };
+      } else {
+        userMap[dateKey] = { status: choice, extraMins: 0 };
+      }
+      state.records[userId] = userMap;
+      saveRecords();
+      renderDashboard();
+    }
+
+    function distanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (v) => (v * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function checkGeofence() {
+      const el = document.getElementById('gps-status');
+      if (!navigator.geolocation) {
+        el.textContent = 'GPS not supported on this device.';
+        return;
+      }
+      el.textContent = 'Checking GPS location...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          const match = GEOFENCE_ZONES.find(
+            (z) => distanceMeters(latitude, longitude, z.lat, z.lng) <= z.radiusMeters
+          );
+          el.textContent = match
+            ? `Inside ${match.name} geofence (100m)`
+            : 'Outside Ponnur/Prathipadu 100m geofence';
+        },
+        () => {
+          el.textContent = 'Location permission denied or unavailable.';
+        }
+      );
+    }
+
+    function changeMonth(delta) {
+      state.viewMonth += delta;
+      if (state.viewMonth < 0) {
+        state.viewMonth = 11;
+        state.viewYear -= 1;
+      } else if (state.viewMonth > 11) {
+        state.viewMonth = 0;
+        state.viewYear += 1;
+      }
+      renderCalendar();
+    }
+
+    function renderDashboard() {
+      const targetId = state.isAdmin
+        ? document.getElementById('admin-user').value
+        : state.currentAccount;
+      const userMap = state.records[targetId] || {};
+
+      let presentCount = 0;
+      let absentCount = 0;
+      let extraMinsTotal = 0;
+
+      Object.values(userMap).forEach((entry) => {
+        if (entry.status === 'present') presentCount += 1;
+        if (entry.status === 'absent') absentCount += 1;
+        extraMinsTotal += Number(entry.extraMins || 0);
+      });
+
+      document.getElementById('card-present-count').textContent = String(presentCount);
+      document.getElementById('card-absent-count').textContent = String(absentCount);
+      const exHrs = (extraMinsTotal / 60).toFixed(1).replace(/\.0$/, '');
+      document.getElementById('card-extra-count').textContent = `${exHrs}h`;
+
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      const title = document.getElementById('calendar-title');
+      const firstDay = new Date(state.viewYear, state.viewMonth, 1);
+      const lastDay = new Date(state.viewYear, state.viewMonth + 1, 0);
+
+      title.textContent = firstDay.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      grid.innerHTML = '';
+
+      ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach((d) => {
+        const h = document.createElement('div');
+        h.className = 'text-xs font-bold text-indigo-700 py-1';
+        h.textContent = d;
+        grid.appendChild(h);
+      });
+
+      for (let i = 0; i < firstDay.getDay(); i++) {
+        grid.appendChild(document.createElement('div'));
+      }
+
+      const targetId = state.isAdmin
+        ? document.getElementById('admin-user').value
+        : state.currentAccount;
+      const userMap = state.records[targetId] || {};
+
+      for (let day = 1; day <= lastDay.getDate(); day++) {
+        const mm = String(state.viewMonth + 1).padStart(2, '0');
+        const dd = String(day).padStart(2, '0');
+        const key = `${state.viewYear}-${mm}-${dd}`;
+        const rec = userMap[key];
+
+        const cell = document.createElement('div');
+        let cls = 'py-2 rounded-xl border text-xs font-semibold ';
+        if (!rec) cls += 'bg-slate-50 border-slate-200 text-slate-700';
+        else if (rec.extraMins > 0) cls += 'bg-indigo-100 border-indigo-400 text-indigo-900';
+        else if (rec.status === 'present') cls += 'bg-emerald-100 border-emerald-400 text-emerald-900';
+        else cls += 'bg-rose-100 border-rose-400 text-rose-900';
+
+        cell.className = cls;
+        cell.textContent = String(day);
+        grid.appendChild(cell);
+      }
+    }
+  </script>
+</body>
+</html>
