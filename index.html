@@ -27,15 +27,15 @@
       </div>
 
       <div class="p-6 space-y-5">
-        <form id="login-form" class="space-y-4">
+        <form id="login-form" autocomplete="off" class="space-y-4">
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">User ID / Mobile</label>
-            <input id="login-id" type="text" required placeholder="8886983690 / vasu / vijay"
+            <label for="login-id" class="block text-sm font-semibold text-slate-700 mb-1">User ID / Mobile</label>
+            <input id="login-id" name="username" type="text" required autocomplete="off"
               class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
-            <input id="login-pass" type="password" required placeholder="Enter password"
+            <label for="login-pass" class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+            <input id="login-pass" name="password" type="password" required autocomplete="new-password"
               class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <p id="login-error" class="text-sm text-rose-600 font-medium hidden">Invalid credentials. Please try again.</p>
@@ -44,11 +44,6 @@
             Sign In
           </button>
         </form>
-
-        <div class="text-xs text-indigo-950 bg-indigo-50 border border-indigo-100 rounded-xl p-3 space-y-1">
-          <p><strong>Admin:</strong> 8886983690 / 8886983690</p>
-          <p><strong>Staff:</strong> vasu / vasu123, vijay / vijay123</p>
-        </div>
       </div>
     </div>
   </section>
@@ -61,12 +56,15 @@
           <img src="./logo.png" alt="SreeTele Logo" class="w-10 h-10 rounded-xl object-cover bg-white p-0.5 shadow" />
           <div>
             <p class="font-bold leading-tight">SreeTele Communications — Attendance</p>
-            <p class="text-xs text-indigo-100">శ్రీ టెల్లి • <span id="live-date-label">Dec 31, 2026</span></p>
+            <p class="text-xs text-indigo-100">శ్రీ టెల్లి • <span id="live-date-label">Dec 31, 2026</span> • <span id="live-clock">--:--</span></p>
           </div>
         </div>
         <div class="flex items-center gap-2.5">
+          <button id="install-btn" type="button" class="hidden text-xs px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-semibold shadow-sm">
+            Install App
+          </button>
           <span id="current-user-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-white/15 border border-white/25"></span>
-          <button onclick="logout()" class="text-sm px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-medium shadow-sm">
+          <button type="button" onclick="logout()" class="text-sm px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-medium shadow-sm">
             Logout
           </button>
         </div>
@@ -90,40 +88,51 @@
         </div>
       </div>
 
-      <!-- Controls -->
-      <div class="bg-white p-4 rounded-2xl border border-indigo-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="markAttendance('present')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">
-            Check-In (Present)
-          </button>
-          <button onclick="markAttendance('absent')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm">
-            Mark Absent
-          </button>
-          <button onclick="checkGeofence()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-semibold">
-            Verify GPS (100m)
-          </button>
+      <!-- Check-In / Check-Out Controls -->
+      <div class="bg-white p-4 rounded-2xl border border-indigo-100 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="checkInNow()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">
+              Check-In
+            </button>
+            <button type="button" onclick="checkOutNow()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
+              Check-Out
+            </button>
+            <button type="button" onclick="markAbsentToday()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm">
+              Mark Absent
+            </button>
+            <button type="button" onclick="checkGeofence()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-semibold">
+              Verify GPS (100m)
+            </button>
+          </div>
+          <p id="gps-status" class="text-xs font-medium text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-lg">
+            Zone: Ponnur / Prathipadu (100m radius)
+          </p>
         </div>
-        <p id="gps-status" class="text-xs font-medium text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-lg">
-          Zone: Ponnur / Prathipadu (100m radius)
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+          <span>Today Check-In: <strong id="today-checkin-label" class="text-emerald-700">--:--</strong></span>
+          <span>Today Check-Out: <strong id="today-checkout-label" class="text-indigo-700">--:--</strong></span>
+          <span>Standard Shift: <strong>9h</strong> (Extra auto-calculated)</span>
+        </div>
       </div>
 
-      <!-- Admin Backdate Editor -->
+      <!-- Admin Backdate & Timing Editor -->
       <div id="admin-panel" class="hidden bg-amber-50 p-4 rounded-2xl border border-amber-300 shadow-sm space-y-3">
-        <h2 class="font-bold text-amber-900 text-sm">Admin Backdate Editor (Manikumar)</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <h2 class="font-bold text-amber-900 text-sm">Admin Backdate & Timing Editor (Manikumar)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-6 gap-3">
           <select id="admin-user" onchange="renderDashboard()" class="px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm">
             <option value="vasu">Vasu (vasu)</option>
             <option value="vijay">Vijay (vijay)</option>
-            <option value="8886983690">Manikumar (Admin)</option>
+            <option value="8886003690">Manikumar (Admin)</option>
           </select>
           <input id="admin-date" type="date" class="px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm" />
           <select id="admin-status" class="px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm">
             <option value="present">Present</option>
             <option value="absent">Absent</option>
-            <option value="extra">Present + Extra (2h)</option>
           </select>
-          <button onclick="saveAdminOverride()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm">
+          <input id="admin-checkin" type="time" class="px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm" />
+          <input id="admin-checkout" type="time" class="px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm" />
+          <button type="button" onclick="saveAdminOverride()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm">
             Save Record
           </button>
         </div>
@@ -131,21 +140,24 @@
 
       <!-- Calendar -->
       <div class="bg-white p-5 rounded-2xl border border-indigo-100 shadow-sm space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 id="calendar-title" class="font-bold text-indigo-950 text-base">December 2026</h2>
           <div class="flex gap-2">
-            <button onclick="changeMonth(-1)" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-medium">Prev</button>
-            <button onclick="changeMonth(1)" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-medium">Next</button>
+            <button type="button" onclick="changeMonth(-1)" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-medium">Prev</button>
+            <button type="button" onclick="changeMonth(1)" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-medium">Next</button>
           </div>
         </div>
         <div id="calendar-grid" class="grid grid-cols-7 gap-2 text-center text-sm"></div>
+        <div id="selected-day-details" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
+          Select any date on the calendar to view Check-In, Check-Out, and Extra Hours.
+        </div>
       </div>
     </main>
   </section>
 
   <script>
     const ACCOUNTS = {
-      '8886983690': { pass: '8886983690', name: 'Manikumar', role: 'admin' },
+      '8886003690': { pass: '8886003690', name: 'Manikumar', role: 'admin' },
       'vasu': { pass: 'vasu123', name: 'Vasu', role: 'user' },
       'vijay': { pass: 'vijay123', name: 'Vijay', role: 'user' }
     };
@@ -155,7 +167,8 @@
       { name: 'Prathipadu', lat: 16.1768, lng: 80.4272, radiusMeters: 100 }
     ];
 
-    const STORAGE_KEY = 'sreetele_attendance_v1';
+    const STORAGE_KEY = 'sreetele_attendance_v2';
+    const STANDARD_SHIFT_MINS = 9 * 60;
 
     const state = {
       currentAccount: null,
@@ -163,6 +176,7 @@
       isAdmin: false,
       viewYear: 2026,
       viewMonth: 11,
+      selectedDate: null,
       records: loadRecords()
     };
 
@@ -186,12 +200,61 @@
       return `${y}-${m}-${d}`;
     }
 
-    function initDateLabels() {
+    function formatNowHHMM() {
       const now = new Date();
-      const label = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-      document.getElementById('live-date-label').textContent = label;
-      document.getElementById('admin-date').value = formatTodayISO();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     }
+
+    function calcExtraMins(checkIn, checkOut) {
+      if (!checkIn || !checkOut) return 0;
+      const [ih, im] = checkIn.split(':').map(Number);
+      const [oh, om] = checkOut.split(':').map(Number);
+      if ([ih, im, oh, om].some(Number.isNaN)) return 0;
+      let diff = (oh * 60 + om) - (ih * 60 + im);
+      if (diff < 0) diff += 24 * 60;
+      return Math.max(0, diff - STANDARD_SHIFT_MINS);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-date-label').textContent =
+        now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+      document.getElementById('live-clock').textContent =
+        now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function resetLoginFormEmpty() {
+      const form = document.getElementById('login-form');
+      form.reset();
+      document.getElementById('login-id').value = '';
+      document.getElementById('login-pass').value = '';
+      document.getElementById('login-error').classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      resetLoginFormEmpty();
+      updateClock();
+      setInterval(updateClock, 30000);
+      document.getElementById('admin-date').value = formatTodayISO();
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    });
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('install-btn');
+      btn.classList.remove('hidden');
+      btn.onclick = async () => {
+        btn.classList.add('hidden');
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      };
+    });
 
     document.getElementById('login-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -208,13 +271,13 @@
       state.currentAccount = id;
       state.currentUser = acc.name;
       state.isAdmin = acc.role === 'admin';
+      state.selectedDate = formatTodayISO();
 
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('main-view').classList.remove('hidden');
       document.getElementById('admin-panel').classList.toggle('hidden', !state.isAdmin);
       document.getElementById('current-user-badge').textContent = `${acc.name} (${acc.role.toUpperCase()})`;
 
-      initDateLabels();
       renderDashboard();
     });
 
@@ -224,15 +287,54 @@
       state.isAdmin = false;
       document.getElementById('main-view').classList.add('hidden');
       document.getElementById('login-view').classList.remove('hidden');
-      document.getElementById('login-form').reset();
+      resetLoginFormEmpty();
     }
 
-    function markAttendance(status) {
+    function checkInNow() {
       if (!state.currentAccount) return;
-      const dateKey = formatTodayISO();
+      const key = formatTodayISO();
       const userMap = state.records[state.currentAccount] || {};
-      userMap[dateKey] = { status, extraMins: 0 };
+      const existing = userMap[key] || {};
+      const checkIn = existing.checkIn || formatNowHHMM();
+      const checkOut = existing.checkOut || '';
+      userMap[key] = {
+        status: 'present',
+        checkIn,
+        checkOut,
+        extraMins: calcExtraMins(checkIn, checkOut)
+      };
       state.records[state.currentAccount] = userMap;
+      state.selectedDate = key;
+      saveRecords();
+      renderDashboard();
+    }
+
+    function checkOutNow() {
+      if (!state.currentAccount) return;
+      const key = formatTodayISO();
+      const userMap = state.records[state.currentAccount] || {};
+      const existing = userMap[key] || {};
+      const checkIn = existing.checkIn || '09:30';
+      const checkOut = formatNowHHMM();
+      userMap[key] = {
+        status: 'present',
+        checkIn,
+        checkOut,
+        extraMins: calcExtraMins(checkIn, checkOut)
+      };
+      state.records[state.currentAccount] = userMap;
+      state.selectedDate = key;
+      saveRecords();
+      renderDashboard();
+    }
+
+    function markAbsentToday() {
+      if (!state.currentAccount) return;
+      const key = formatTodayISO();
+      const userMap = state.records[state.currentAccount] || {};
+      userMap[key] = { status: 'absent', checkIn: '', checkOut: '', extraMins: 0 };
+      state.records[state.currentAccount] = userMap;
+      state.selectedDate = key;
       saveRecords();
       renderDashboard();
     }
@@ -241,16 +343,24 @@
       if (!state.isAdmin) return;
       const userId = document.getElementById('admin-user').value;
       const dateKey = document.getElementById('admin-date').value;
-      const choice = document.getElementById('admin-status').value;
+      const status = document.getElementById('admin-status').value;
+      const checkIn = document.getElementById('admin-checkin').value;
+      const checkOut = document.getElementById('admin-checkout').value;
       if (!dateKey) return;
 
       const userMap = state.records[userId] || {};
-      if (choice === 'extra') {
-        userMap[dateKey] = { status: 'present', extraMins: 120 };
+      if (status === 'absent') {
+        userMap[dateKey] = { status: 'absent', checkIn: '', checkOut: '', extraMins: 0 };
       } else {
-        userMap[dateKey] = { status: choice, extraMins: 0 };
+        userMap[dateKey] = {
+          status: 'present',
+          checkIn,
+          checkOut,
+          extraMins: calcExtraMins(checkIn, checkOut)
+        };
       }
       state.records[userId] = userMap;
+      state.selectedDate = dateKey;
       saveRecords();
       renderDashboard();
     }
@@ -321,7 +431,28 @@
       const exHrs = (extraMinsTotal / 60).toFixed(1).replace(/\.0$/, '');
       document.getElementById('card-extra-count').textContent = `${exHrs}h`;
 
+      const todayRec = userMap[formatTodayISO()] || {};
+      document.getElementById('today-checkin-label').textContent = todayRec.checkIn || '--:--';
+      document.getElementById('today-checkout-label').textContent = todayRec.checkOut || '--:--';
+
       renderCalendar();
+      renderSelectedDayDetails();
+    }
+
+    function renderSelectedDayDetails() {
+      const box = document.getElementById('selected-day-details');
+      const targetId = state.isAdmin
+        ? document.getElementById('admin-user').value
+        : state.currentAccount;
+      const key = state.selectedDate || formatTodayISO();
+      const rec = (state.records[targetId] || {})[key];
+
+      if (!rec) {
+        box.textContent = `${key}: No attendance record.`;
+        return;
+      }
+      const exHrs = ((rec.extraMins || 0) / 60).toFixed(1).replace(/\.0$/, '');
+      box.innerHTML = `<strong>${key}</strong> — Status: <strong>${rec.status.toUpperCase()}</strong> | Check-In: <strong>${rec.checkIn || '--:--'}</strong> | Check-Out: <strong>${rec.checkOut || '--:--'}</strong> | Extra: <strong>${exHrs}h</strong>`;
     }
 
     function renderCalendar() {
@@ -355,16 +486,24 @@
         const key = `${state.viewYear}-${mm}-${dd}`;
         const rec = userMap[key];
 
-        const cell = document.createElement('div');
-        let cls = 'py-2 rounded-xl border text-xs font-semibold ';
-        if (!rec) cls += 'bg-slate-50 border-slate-200 text-slate-700';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let cls = 'py-2 rounded-xl border text-xs font-semibold transition ';
+        if (!rec) cls += 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100';
         else if (rec.extraMins > 0) cls += 'bg-indigo-100 border-indigo-400 text-indigo-900';
         else if (rec.status === 'present') cls += 'bg-emerald-100 border-emerald-400 text-emerald-900';
         else cls += 'bg-rose-100 border-rose-400 text-rose-900';
 
-        cell.className = cls;
-        cell.textContent = String(day);
-        grid.appendChild(cell);
+        if (state.selectedDate === key) cls += ' ring-2 ring-indigo-600';
+
+        btn.className = cls;
+        btn.textContent = String(day);
+        btn.onclick = () => {
+          state.selectedDate = key;
+          renderCalendar();
+          renderSelectedDayDetails();
+        };
+        grid.appendChild(btn);
       }
     }
   </script>
