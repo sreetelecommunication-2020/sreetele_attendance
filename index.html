@@ -193,6 +193,7 @@
     const RECORDS_STORAGE_KEY = 'sreetele_attendance_v2';
     const STANDARD_SHIFT_MINS = 9 * 60;
 
+    // Update lat/lng with exact Ponnur & Prathipadu coordinates when confirmed
     const GEOFENCE_ZONES = [
       { name: 'Ponnur', lat: 16.0685, lng: 80.5625, radiusMeters: 100 },
       { name: 'Prathipadu', lat: 16.1768, lng: 80.4272, radiusMeters: 100 }
@@ -221,8 +222,8 @@
       currentAccount: null,
       currentUser: null,
       isAdmin: false,
-      viewYear: 2026,
-      viewMonth: 11,
+      viewYear: 2027,
+      viewMonth: 0,
       selectedDate: null,
       records: loadRecords()
     };
@@ -393,6 +394,9 @@
       state.currentAccount = id;
       state.currentUser = acc.name;
       state.isAdmin = acc.role === 'admin';
+      const now = new Date();
+      state.viewYear = now.getFullYear();
+      state.viewMonth = now.getMonth();
       state.selectedDate = formatTodayISO();
 
       document.getElementById('login-view').classList.add('hidden');
@@ -414,41 +418,63 @@
       resetLoginFormEmpty();
     }
 
-    function checkInNow() {
+    async function checkInNow() {
       if (!state.currentAccount) return;
+      const geo = await getGeofenceResult();
+
+      if (!state.isAdmin && !geo.ok) {
+        document.getElementById('gps-status').textContent = `${geo.label} — Check-In blocked`;
+        return;
+      }
+
       const key = formatTodayISO();
       const userMap = state.records[state.currentAccount] || {};
       const existing = userMap[key] || {};
       const checkIn = existing.checkIn || formatNowHHMM();
       const checkOut = existing.checkOut || '';
+      const gpsNote = state.isAdmin && !geo.ok ? `Admin Override (${geo.label})` : geo.label;
+
       userMap[key] = {
         status: 'present',
         checkIn,
         checkOut,
-        extraMins: calcExtraMins(checkIn, checkOut)
+        extraMins: calcExtraMins(checkIn, checkOut),
+        gpsNote
       };
       state.records[state.currentAccount] = userMap;
       state.selectedDate = key;
       saveRecords();
+      document.getElementById('gps-status').textContent = gpsNote;
       renderDashboard();
     }
 
-    function checkOutNow() {
+    async function checkOutNow() {
       if (!state.currentAccount) return;
+      const geo = await getGeofenceResult();
+
+      if (!state.isAdmin && !geo.ok) {
+        document.getElementById('gps-status').textContent = `${geo.label} — Check-Out blocked`;
+        return;
+      }
+
       const key = formatTodayISO();
       const userMap = state.records[state.currentAccount] || {};
       const existing = userMap[key] || {};
       const checkIn = existing.checkIn || '09:30';
       const checkOut = formatNowHHMM();
+      const gpsNote = state.isAdmin && !geo.ok ? `Admin Override (${geo.label})` : geo.label;
+
       userMap[key] = {
         status: 'present',
         checkIn,
         checkOut,
-        extraMins: calcExtraMins(checkIn, checkOut)
+        extraMins: calcExtraMins(checkIn, checkOut),
+        gpsNote
       };
       state.records[state.currentAccount] = userMap;
       state.selectedDate = key;
       saveRecords();
+      document.getElementById('gps-status').textContent = gpsNote;
       renderDashboard();
     }
 
@@ -456,7 +482,7 @@
       if (!state.currentAccount) return;
       const key = formatTodayISO();
       const userMap = state.records[state.currentAccount] || {};
-      userMap[key] = { status: 'absent', checkIn: '', checkOut: '', extraMins: 0 };
+      userMap[key] = { status: 'absent', checkIn: '', checkOut: '', extraMins: 0, gpsNote: '' };
       state.records[state.currentAccount] = userMap;
       state.selectedDate = key;
       saveRecords();
@@ -474,13 +500,14 @@
 
       const userMap = state.records[userId] || {};
       if (status === 'absent') {
-        userMap[dateKey] = { status: 'absent', checkIn: '', checkOut: '', extraMins: 0 };
+        userMap[dateKey] = { status: 'absent', checkIn: '', checkOut: '', extraMins: 0, gpsNote: 'Admin Edit' };
       } else {
         userMap[dateKey] = {
           status: 'present',
           checkIn,
           checkOut,
-          extraMins: calcExtraMins(checkIn, checkOut)
+          extraMins: calcExtraMins(checkIn, checkOut),
+          gpsNote: 'Admin Edit'
         };
       }
       state.records[userId] = userMap;
@@ -518,8 +545,33 @@
         },
         () => {
           el.textContent = 'Location permission denied or unavailable.';
-        }
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
       );
+    }
+
+    async function getGeofenceResult() {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          resolve({ ok: false, label: 'GPS not supported' });
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords;
+            const match = GEOFENCE_ZONES.find(
+              (z) => distanceMeters(latitude, longitude, z.lat, z.lng) <= z.radiusMeters
+            );
+            resolve(
+              match
+                ? { ok: true, label: `Inside ${match.name} (100m)` }
+                : { ok: false, label: 'Outside 100m zone' }
+            );
+          },
+          () => resolve({ ok: false, label: 'GPS permission denied' }),
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
     }
 
     function changeMonth(delta) {
@@ -576,7 +628,8 @@
         return;
       }
       const exHrs = ((rec.extraMins || 0) / 60).toFixed(1).replace(/\.0$/, '');
-      box.innerHTML = `<strong>${key}</strong> — Status: <strong>${rec.status.toUpperCase()}</strong> | Check-In: <strong>${rec.checkIn || '--:--'}</strong> | Check-Out: <strong>${rec.checkOut || '--:--'}</strong> | Extra: <strong>${exHrs}h</strong>`;
+      const gpsText = rec.gpsNote ? ` | GPS: <strong>${rec.gpsNote}</strong>` : '';
+      box.innerHTML = `<strong>${key}</strong> — Status: <strong>${rec.status.toUpperCase()}</strong> | Check-In: <strong>${rec.checkIn || '--:--'}</strong> | Check-Out: <strong>${rec.checkOut || '--:--'}</strong> | Extra: <strong>${exHrs}h</strong>${gpsText}`;
     }
 
     function renderCalendar() {
